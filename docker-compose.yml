@@ -1,0 +1,21 @@
+services:
+  gateway:            # one address: serves the page and passes requests on
+    image: nginx:1.28-alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./web:/usr/share/nginx/html:ro
+    depends_on:
+      model:
+        condition: service_healthy
+
+  model:              # runs the ONNX model
+    build:
+      context: .
+      dockerfile: service/Dockerfile
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 12

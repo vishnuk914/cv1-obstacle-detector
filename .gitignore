@@ -1,0 +1,11 @@
+__pycache__/
+.pytest_cache/
+.venv/
+data/
+runs/
+*.pt
+*.zip
+checks/
+failures/candidates/
+anaconda_projects/
+.ipynb_checkpoints/

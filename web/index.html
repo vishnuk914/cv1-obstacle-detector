@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Obstacle detector</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 860px; margin: 32px auto; padding: 0 16px; color: #16303d; background: #f5f8f9; }
+  h1 { font-size: 26px; margin: 0; }
+  #health { color: #55707d; margin: 0 0 24px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: center; margin-bottom: 16px; }
+  input[type=range] { vertical-align: middle; width: 180px; }
+  canvas, video { max-width: 100%; display: block; background: #dbe5e9; }
+  #status { min-height: 24px; font-weight: 600; }
+  #status.error { color: #b3261e; }
+  pre { background: #fff; border: 1px solid #cfdce1; padding: 12px; max-height: 260px; overflow: auto; font-size: 13px; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+<h1>Obstacle detector</h1>
+<p id="health">Checking the model…</p>
+<div class="controls">
+  <label>Image or clip (up to 20 s) <input type="file" id="file" accept="image/*,video/*"></label>
+  <label>Confidence <input type="range" id="conf" min="0.05" max="0.95" step="0.05" value="0.25"> <output id="value">0.25</output></label>
+</div>
+<p id="status" role="status">Choose a file to start.</p>
+<canvas id="canvas" hidden></canvas>
+<video id="video" controls hidden></video>
+<p><a id="download" hidden>Download annotated copy</a></p>
+<pre id="json" hidden></pre>
+
+<script>
+const $ = id => document.getElementById(id);
+let image = null, boxes = [], file = null, run = 0;
+
+fetch('/health').then(r => r.json())
+  .then(h => $('health').textContent = `Model: ${h.model}, version ${h.version}. Trained on: ${h.trained_on}.`)
+  .catch(() => $('health').textContent = 'The model service is not reachable.');
+
+function status(text, isError = false) {
+  $('status').textContent = text;
+  $('status').className = isError ? 'error' : '';
+}
+
+async function send(url) {
+  const form = new FormData();
+  form.append('file', file);
+  const response = await fetch(url, { method: 'POST', body: form });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(typeof body.detail === 'string' ? body.detail : 'The request failed.');
+  return body;
+}
+
+// Images: ask once for all boxes above 0.05, then filter here as the slider moves.
+function showImage() {
+  const shown = boxes.filter(b => b.score >= Number($('conf').value));
+  const canvas = $('canvas'), g = canvas.getContext('2d');
+  canvas.width = image.width; canvas.height = image.height;
+  g.drawImage(image, 0, 0);
+  const line = Math.max(2, image.width / 320);
+  g.lineWidth = line; g.strokeStyle = g.fillStyle = '#ff8c00'; g.font = `bold ${line * 7}px sans-serif`;
+  for (const b of shown) {
+    g.strokeRect(b.x1, b.y1, b.x2 - b.x1, b.y2 - b.y1);
+    g.fillText(b.score.toFixed(2), b.x1, Math.max(line * 7, b.y1 - line * 2));
+  }
+  $('json').textContent = JSON.stringify(shown, null, 1);
+  $('download').href = canvas.toDataURL('image/jpeg', 0.92);
+  $('download').download = 'annotated.jpg';
+  status(`${shown.length} obstacle${shown.length === 1 ? '' : 's'} found.`);
+}
+
+async function process() {
+  if (!file) return;
+  const mine = ++run;  // ignore answers to an older request
+  image = null;
+  for (const id of ['canvas', 'video', 'json', 'download']) $(id).hidden = true;
+  status('Working… a clip can take a minute.');
+  try {
+    if (file.type.startsWith('video/')) {
+      const result = await send(`/detect/video?conf=${$('conf').value}`);
+      if (mine !== run) return;
+      $('video').src = $('download').href = result.video_url;
+      $('download').download = 'annotated.mp4';
+      $('json').textContent = JSON.stringify(result.frames, null, 1);
+      $('video').hidden = false;
+      const hits = result.frames.filter(f => f.boxes.length).length;
+      status(`Obstacles found in ${hits} of ${result.frames.length} frames.`);
+    } else {
+      const found = await send('/detect?conf=0.05');
+      const bitmap = await createImageBitmap(file);
+      if (mine !== run) return;
+      boxes = found; image = bitmap;
+      showImage();
+      $('canvas').hidden = false;
+    }
+    $('json').hidden = $('download').hidden = false;
+  } catch (error) {
+    if (mine === run) status(error.message, true);
+  }
+}
+
+$('file').onchange = e => { file = e.target.files[0]; process(); };
+$('conf').oninput = () => { $('value').textContent = Number($('conf').value).toFixed(2); if (image) showImage(); };
+// Clips have boxes drawn in, so they are processed again when the slider is released.
+$('conf').onchange = () => { if (file && file.type.startsWith('video/')) process(); };
+</script>
+</body>
+</html>
