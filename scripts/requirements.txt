@@ -1,0 +1,4 @@
+ultralytics
+scipy
+onnx
+onnxslim
