@@ -102,6 +102,7 @@ def main():
     run(cv2.imread(str(data / names[0])))  # warm-up, not timed
 
     matches, seconds = [], []
+    by_sequence = {}  # sequence name -> its matches and number of obstacles
     sizes, found_at_25 = [], []
     for name in names:
         image = cv2.imread(str(data / name))
@@ -110,7 +111,11 @@ def main():
         seconds.append(time.perf_counter() - start)
         truth = read_labels(data / "labels" / f"{Path(name).stem}.txt",
                             image.shape[1], image.shape[0])
-        matches += match(predictions, truth)[0]
+        correct = match(predictions, truth)[0]
+        matches += correct
+        group = by_sequence.setdefault(Path(name).stem.rsplit("_", 1)[0], [[], 0])
+        group[0] += correct
+        group[1] += len(truth)
         found_at_25 += list(match(predictions[predictions[:, 4] >= 0.25], truth)[1])
         sizes += list(truth[:, 3] - truth[:, 1])
 
@@ -125,6 +130,11 @@ def main():
         if group.any():
             print(f"  {low:3} to {high:5}: {found_at_25[group].sum():4} of {group.sum():4} "
                   f"({found_at_25[group].mean():.0%})")
+
+    if args.split == "b":
+        print("mAP50 for each unseen sequence:")
+        for sequence, (its_matches, total) in by_sequence.items():
+            print(f"  {sequence}: {average_precision(its_matches, total):.3f} ({total} obstacles)")
 
 
 if __name__ == "__main__":

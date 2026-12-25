@@ -34,6 +34,8 @@ Measured on a laptop with an Intel Core i7-13620H, Windows. Median over 561 test
 
 **Why A is higher than B.** In Split A, the test frames come from the same videos as the training frames, often less than a second apart, so the model has already seen almost the same picture. In Split B, whole videos are kept out of training. I would give a customer **0.591**, because their boat will always be in scenes the model has not seen.
 
+**How far to trust 0.591.** It combines only six unseen sequences, and their own scores differ a lot: from 0.145 to 1.000. The two sequences from `kope82`, a recording group never used in training, score 0.579 and 0.145. New waters can therefore be much harder than 0.591 suggests.
+
 ## What was odd about the data
 
 - Most visible objects have a box, but some moored boats have none. Finding one of those counts as a false alarm.
