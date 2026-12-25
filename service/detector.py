@@ -12,13 +12,15 @@ import onnxruntime as ort
 
 
 class Detector:
-    def __init__(self, model_dir):
+    def __init__(self, model_dir, threads=0):
         model_dir = Path(model_dir)
         # model.json says which model this is and which classes count as obstacles.
         self.info = json.loads((model_dir / "model.json").read_text())
         self.class_ids = self.info["class_ids"]
+        options = ort.SessionOptions()
+        options.intra_op_num_threads = threads  # 0 = use every CPU core
         self.session = ort.InferenceSession(
-            str(model_dir / self.info["file"]), providers=["CPUExecutionProvider"]
+            str(model_dir / self.info["file"]), options, providers=["CPUExecutionProvider"]
         )
         model_input = self.session.get_inputs()[0]
         self.input_name = model_input.name

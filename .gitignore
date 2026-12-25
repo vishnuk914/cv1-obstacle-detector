@@ -6,6 +6,7 @@ runs/
 *.pt
 *.zip
 checks/
-failures/candidates/
+failures/
 anaconda_projects/
 .ipynb_checkpoints/
+private_samples/
