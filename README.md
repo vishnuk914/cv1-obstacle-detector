@@ -58,6 +58,8 @@ Five failures from the Split B test set. The frames are shown in the video, beca
 | kope82-00-00012030-00012700 | 00012086L | Buoy missed | The dark buoy overlaps the dark shore, with bright sky above | Add more backlit scenes to training |
 | kope81-00-00019370-00019710 | 00019636L | Ship missed | Only a small part of it is in the picture | Add training crops with objects cut off at the edge |
 
+**Ordinary boat photos.** The model learned MODD2's camera and colours closely, so it can miss boats in other kinds of photo. It finds the boat in `samples/boat.jpg` but none of those in `samples/missed_boats.jpg`, although the untrained COCO model finds four there. I would next try adding varied boat photos to the training data.
+
 ## Repeat the training
 
 Download the rectified MODD2 video and annotations from [bborja/modd](https://github.com/bborja/modd), then:
@@ -75,4 +77,5 @@ Download the rectified MODD2 video and annotations from [bborja/modd](https://gi
 
 - **AI:** Claude wrote most of the code and helped draft this README. I trained the models, ran the measurements and tested the app in Docker.
 - **Data:** MODD2, by Bovcon and others, University of Ljubljana.
+- **Sample photos:** `boat.jpg` by Muhtelifane ([Pexels 33676458](https://www.pexels.com/photo/33676458/)) and `missed_boats.jpg` by Yevhenii Hrebinenko ([Pexels 25859424](https://www.pexels.com/photo/25859424/)), both made smaller.
 - **Model:** YOLO11n and its COCO weights, by Ultralytics (AGPL-3.0).
