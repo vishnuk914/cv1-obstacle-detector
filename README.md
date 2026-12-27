@@ -32,6 +32,8 @@ Open http://localhost:8080 and choose an image, or a clip of up to 20 seconds.
 
 Measured on a laptop with an Intel Core i7-13620H, Windows. Median over 561 test frames, including resizing and box filtering.
 
+**What the baseline cannot find.** At 0.25 confidence, the untrained model found none of the 348 obstacles under 16 pixels tall, and only 11 of the 131 between 16 and 32 pixels. COCO also has no buoy class, so its 'boat' class was never taught to find buoys.
+
 **Why A is higher than B.** In Split A, the test frames come from the same videos as the training frames, often less than a second apart, so the model has already seen almost the same picture. In Split B, whole videos are kept out of training. I would give a customer **0.591**, because their boat will always be in scenes the model has not seen.
 
 **How far to trust 0.591.** It combines only six unseen sequences, and their own scores differ a lot: from 0.145 to 1.000. The two sequences from `kope82`, a recording group never used in training, score 0.579 and 0.145. New waters can therefore be much harder than 0.591 suggests.
